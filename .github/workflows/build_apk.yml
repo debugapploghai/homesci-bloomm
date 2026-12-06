@@ -1,0 +1,40 @@
+name: Build HomeSci Bloom APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Generate Android Folder if Missing
+        run: flutter create . --project-name homesci_bloom_net --org com.homescibloom
+
+      - name: Add Internet & Google Play Billing Permissions
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          grep -q "android.permission.INTERNET" "$MANIFEST" || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="com.android.vending.BILLING"/>\n    <application|' "$MANIFEST"
+
+      - name: Install Packages & Build Release APK
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload Downloadable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeSci-Bloom-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
